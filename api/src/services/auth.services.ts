@@ -143,6 +143,9 @@ export const ensureDefaultRoles = async () => {
     }
 
     // 5. Compañía "AMERICA TRADING COMPANY SAS" y usuario "ATCadmin" / "ATC2026qr"
+    const ATC_DEFAULT_LINK =
+      'https://www.google.com/search?q=Empresa%3A+AMERICA+TRADING+COMPANY+SAS&oq=Empresa%3A+AMERICA+TRADING+COMPANY+SAS&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTIGCAEQRRg60gEHMjE2ajBqN6gCALACAA&sourceid=chrome&source=chrome.ob&ie=UTF-8#:~:text=Tienda%20y%20sitio%20oficial%20%E2%80%94%20America%20Trading%20Company';
+
     let atcCompany = await Company.findOne({
       $or: [
         { name: 'AMERICA TRADING COMPANY SAS' },
@@ -150,8 +153,16 @@ export const ensureDefaultRoles = async () => {
       ],
     });
     if (!atcCompany) {
-      atcCompany = await Company.create({ name: 'AMERICA TRADING COMPANY SAS', activo: true });
+      atcCompany = await Company.create({
+        name: 'AMERICA TRADING COMPANY SAS',
+        link: ATC_DEFAULT_LINK,
+        activo: true,
+      });
       console.log('✅ Compañía creada: AMERICA TRADING COMPANY SAS');
+    } else if (!atcCompany.link) {
+      atcCompany.link = ATC_DEFAULT_LINK;
+      await atcCompany.save();
+      console.log('✅ Link asignado a compañía: AMERICA TRADING COMPANY SAS');
     }
 
     let atcUser = await User.findOne({
@@ -532,6 +543,7 @@ export const getSystemAdministrators = async () => {
     return {
       companyId: company._id,
       companyName: company.name,
+      companyLink: company.link || '',
       companyActivo: company.activo !== false,
       adminUserId: adminUser ? adminUser._id : null,
       adminUsername: adminUser ? adminUser.username : 'Sin Administrador',
@@ -550,6 +562,7 @@ export const getSystemAdministrators = async () => {
  */
 export const createCompanyWithAdmin = async (data: {
   companyName: string;
+  companyLink?: string;
   adminUsername: string;
   password: string;
 }) => {
@@ -588,6 +601,7 @@ export const createCompanyWithAdmin = async (data: {
   // Crear la compañía
   const newCompany = await Company.create({
     name: cleanCompanyName,
+    link: data.companyLink?.trim() || '',
     activo: true,
   });
 
@@ -658,11 +672,17 @@ export const updateCompanyAdminCredentials = async (
   data: {
     username?: string;
     password?: string;
+    companyLink?: string;
   },
 ) => {
   const company = await Company.findById(companyId);
   if (!company) {
     throw new Error('Compañía no encontrada');
+  }
+
+  if (typeof data.companyLink === 'string') {
+    company.link = data.companyLink.trim();
+    await company.save();
   }
 
   // Buscar todos los usuarios pertenecientes a la compañía

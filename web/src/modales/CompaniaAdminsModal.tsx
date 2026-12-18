@@ -38,10 +38,12 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import SearchIcon from '@mui/icons-material/Search';
 import EditIcon from '@mui/icons-material/Edit';
+import LinkIcon from '@mui/icons-material/Link';
 
 interface SystemAdminItem {
   companyId: string;
   companyName: string;
+  companyLink?: string;
   companyActivo: boolean;
   adminUsername: string;
   adminRoles: string[];
@@ -64,6 +66,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
   // Estados para creación de nueva compañía
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>(false);
   const [newCompanyName, setNewCompanyName] = useState<string>('');
+  const [newCompanyLink, setNewCompanyLink] = useState<string>('');
   const [newAdminUsername, setNewAdminUsername] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -73,6 +76,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
   const [editAdminDialogOpen, setEditAdminDialogOpen] = useState<boolean>(false);
   const [selectedCompanyForEdit, setSelectedCompanyForEdit] =
     useState<SystemAdminItem | null>(null);
+  const [editCompanyLink, setEditCompanyLink] = useState<string>('');
   const [editAdminUsername, setEditAdminUsername] = useState<string>('');
   const [editAdminPassword, setEditAdminPassword] = useState<string>('');
   const [showEditAdminPassword, setShowEditAdminPassword] = useState<boolean>(false);
@@ -170,6 +174,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
         },
         body: JSON.stringify({
           companyName: newCompanyName.trim(),
+          companyLink: newCompanyLink.trim(),
           adminUsername: newAdminUsername.trim(),
           password: newPassword.trim(),
         }),
@@ -186,6 +191,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
       );
       setCreateDialogOpen(false);
       setNewCompanyName('');
+      setNewCompanyLink('');
       setNewAdminUsername('');
       setNewPassword('');
       await fetchSystemAdmins();
@@ -199,6 +205,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
   // Abrir modal de edición de administrador
   const handleOpenEditAdmin = (item: SystemAdminItem) => {
     setSelectedCompanyForEdit(item);
+    setEditCompanyLink(item.companyLink || '');
     setEditAdminUsername(item.adminUsername);
     setEditAdminPassword('');
     setShowEditAdminPassword(false);
@@ -229,6 +236,7 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
           body: JSON.stringify({
             username: editAdminUsername.trim(),
             password: editAdminPassword.trim() || undefined,
+            companyLink: editCompanyLink.trim(),
           }),
         },
       );
@@ -788,6 +796,23 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
             />
 
             <TextField
+              label="Link de la Empresa (Opcional)"
+              placeholder="https://..."
+              value={newCompanyLink}
+              onChange={e => setNewCompanyLink(e.target.value)}
+              fullWidth
+              disabled={creating}
+              helperText="Se mostrará cuando un código QR de esta empresa sea inactivado."
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LinkIcon sx={{ color: '#94a3b8' }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+
+            <TextField
               label="Usuario Administrador Inicial"
               placeholder="ej. adminValle"
               value={newAdminUsername}
@@ -902,6 +927,23 @@ const CompaniaAdminsModal: React.FC<Props> = ({ open, onClose }) => {
             <Typography variant="body2" color="#475569">
               Modifica el nombre de usuario y/o asigna una nueva contraseña para la cuenta administradora principal de esta compañía.
             </Typography>
+
+            <TextField
+              label="Link de la Empresa (Opcional)"
+              placeholder="https://..."
+              value={editCompanyLink}
+              onChange={e => setEditCompanyLink(e.target.value)}
+              fullWidth
+              disabled={updatingAdmin}
+              helperText="Se mostrará al escanear un código QR inactivo de esta compañía."
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LinkIcon sx={{ color: '#94a3b8' }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
 
             <TextField
               label="Nombre de Usuario Administrador"

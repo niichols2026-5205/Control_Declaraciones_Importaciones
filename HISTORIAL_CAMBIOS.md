@@ -21,6 +21,37 @@ Al realizar cualquier cambio futuro, agrega una nueva entrada al inicio de este 
 
 ## 🕒 Registro Cronológico de Cambios
 
+### [2026-12-18] - Datos y Link de la Empresa en Pantalla de Código QR Inactivo
+- **Tipo:** Feature / UX / Identidad Corporativa
+- **Motivo / Necesidad:** Al escanear un código QR inactivo, además de indicar claramente que el código QR no se encuentra activo, mostrar los datos de la empresa propietaria (nombre y enlace web/sitio oficial, ej. `AMERICA TRADING COMPANY SAS`).
+- **Archivos Modificados:**
+  - `api/src/models/company.models.ts` (Nuevo campo opcional `link` en `CompanySchema`)
+  - `api/src/services/auth.services.ts` (Asignación automática del link de `AMERICA TRADING COMPANY SAS` y soporte para configurar `companyLink` al crear o editar compañías)
+  - `api/src/routes/auth.routes.ts` (Soporte de `companyLink` en `POST /auth/companies` y `PATCH /auth/companies/:id/admin`)
+  - `api/src/controller/findOneDeclaracion.controller.ts` (Enriquecimiento de la respuesta pública con `companyName` y `companyLink`)
+  - `web/src/types/types.ts` (Campo `companyLink` en `Declaracion`)
+  - `web/src/modales/ConsultarRegistroModal.tsx` (Pantalla de QR inactivo renovada con ícono QR bloqueado, mensaje `🔒 CÓDIGO QR NO ACTIVO` y tarjeta de Datos de la Empresa con botón/enlace al sitio)
+  - `web/src/modales/CompaniaAdminsModal.tsx` (Campo opcional `Link de la Empresa` al crear o editar compañías)
+- **Impacto y Prevención:** Se mantiene el bloqueo total de documentos confidenciales (`pdfDeclaracion`, `pdfFactura`, `archivosDeclaracion`, etc.) cuando `qrActivo === false`, exponiendo únicamente el nombre y link de la empresa.
+
+---
+
+### [2026-12-18] - Soporte para Múltiples Archivos Adjuntos al Crear y Editar Declaraciones
+- **Tipo:** Feature / Mejora de UX
+- **Motivo / Necesidad:** Permitir adjuntar varios archivos (PDF, imágenes, etc.) al crear o editar una declaración, así como eliminar individualmente cualquier archivo adjunto cuando sea necesario.
+- **Archivos Modificados:**
+  - `api/src/models/declaraciones.models.ts` (Nuevo campo `archivosDeclaracion` como arreglo de `{ nombre, contenido }`)
+  - `api/src/controller/findOneDeclaracion.controller.ts` (Exclusión de `archivosDeclaracion` en consultas públicas cuando `qrActivo === false`)
+  - `web/src/types/types.ts` (Interfaz `ArchivoAdjunto` y campo `archivosDeclaracion` en `Declaracion`)
+  - `web/src/utils/fileUtils.ts` (Helpers `getArchivosDeclaracion`, `openBase64File`, `readFilesAsAdjuntos` con retrocompatibilidad para registros legados)
+  - `web/src/components/ArchivosAdjuntosField.tsx` (Componente reutilizable para cargar múltiples archivos, previsualizarlos y eliminarlos individualmente)
+  - `web/src/modales/NuevoRegistroModal.tsx` y `web/src/modales/EditarRegistroModal.tsx` (Integración de `ArchivosAdjuntosField` manteniendo sincronizados `archivoDeclaracion` y `pdfDeclaracion`)
+  - `web/src/modales/ConsultarRegistroModal.tsx` (Listado de todos los archivos adjuntos con botón individual para ver cada documento)
+  - `web/src/tables/TableDeclaraciones.tsx` (Renderizado de múltiples íconos de archivo en tabla y tarjetas móviles, y exclusión de `archivosDeclaracion` al exportar a Excel)
+- **Impacto y Prevención:** Se mantiene 100% la retrocompatibilidad con declaraciones existentes de un solo archivo (`pdfDeclaracion` / `archivoDeclaracion`). Se mantiene el bloqueo de archivos cuando el QR está inactivo (`qrActivo === false`) y el aislamiento multi-tenant.
+
+---
+
 ### [2026-11-13] - Actualización de Contraseña de ATCadmin y Edición de Administradores desde Distribuidores
 - **Tipo:** Seguridad / Feature / Gestión Multi-Tenant
 - **Motivo / Necesidad:**

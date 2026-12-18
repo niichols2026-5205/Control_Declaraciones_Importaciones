@@ -119,9 +119,10 @@ router.get('/system-administrators', verifyToken, isAdmin, async (req, res) => {
 // Crear una nueva compañía junto con su usuario administrador inicial
 router.post('/companies', verifyToken, isAdmin, async (req, res) => {
   try {
-    const { companyName, adminUsername, password } = req.body;
+    const { companyName, companyLink, adminUsername, password } = req.body;
     const result = await createCompanyWithAdmin({
       companyName,
+      companyLink,
       adminUsername,
       password,
     });
@@ -143,12 +144,16 @@ router.patch('/companies/:id/status', verifyToken, isAdmin, async (req, res) => 
   }
 });
 
-// Actualizar credenciales (usuario y/o contraseña) del administrador de una compañía
+// Actualizar credenciales (usuario y/o contraseña) del administrador y datos de una compañía
 router.patch('/companies/:id/admin', verifyToken, isAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { username, password } = req.body;
-    const result = await updateCompanyAdminCredentials(id, { username, password });
+    const { username, password, companyLink } = req.body;
+    const result = await updateCompanyAdminCredentials(id, {
+      username,
+      password,
+      companyLink,
+    });
     res.status(200).json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });

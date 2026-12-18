@@ -8,6 +8,8 @@ import {
   MenuItem,
   Grid,
 } from '@mui/material';
+import ArchivosAdjuntosField from '../components/ArchivosAdjuntosField';
+import { ArchivoAdjunto } from '../types/types';
 
 interface NuevoRegistroModalProps {
   isOpen: boolean;
@@ -17,28 +19,29 @@ interface NuevoRegistroModalProps {
 
 const API_URL = `${import.meta.env.VITE_API_URL}/declaraciones`;
 
+const initialFormState = {
+  importadoNacional: '',
+  numeroDeclaracion: '',
+  datosDeclaracion: '',
+  pdfDeclaracion: '',
+  archivoDeclaracion: '',
+  archivosDeclaracion: [] as ArchivoAdjunto[],
+  factura: '',
+  nitProveedor: '',
+  proveedor: '',
+  pais: '',
+  numeroFactura: '',
+  pdfFactura: '',
+  archivoFactura: '',
+  observaciones: '',
+};
+
 const NuevoRegistroModal: React.FC<NuevoRegistroModalProps> = ({
   isOpen,
   onClose,
   onSave,
 }) => {
-  const [formData, setFormData] = useState({
-    importadoNacional: '',
-    numeroDeclaracion: '',
-    datosDeclaracion: '',
-    pdfDeclaracion: '',
-    archivoDeclaracion: '',
-    factura: '',
-    nitProveedor: '',
-    proveedor: '',
-    pais: '',
-    numeroFactura: '',
-    pdfFactura: '',
-    archivoFactura: '',
-    observaciones: '',
-  });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [selectedFile2, setSelectedFile2] = useState<File | null>(null);
+  const [formData, setFormData] = useState(initialFormState);
   const [loading, setLoading] = useState(false);
 
   // Manejador de cambios en inputs de texto
@@ -46,42 +49,14 @@ const NuevoRegistroModal: React.FC<NuevoRegistroModalProps> = ({
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Manejador de carga de archivos
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setSelectedFile(file);
-
-      // Convertir archivo a Base64
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        setFormData(prevData => ({
-          ...prevData,
-          archivoDeclaracion: file.name, // Guardamos solo el nombre
-          pdfDeclaracion: reader.result as string, // Guardamos el Base64
-        }));
-      };
-    }
-  };
-
-  // Manejador de carga de archivos
-  const handleFileChange2 = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setSelectedFile2(file);
-
-      // Convertir archivo a Base64
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        setFormData(prevData => ({
-          ...prevData,
-          archivoFactura: file.name, // Guardamos solo el nombre
-          pdfFactura: reader.result as string, // Guardamos el Base64
-        }));
-      };
-    }
+  // Manejador de archivos adjuntos múltiples
+  const handleArchivosChange = (nuevosArchivos: ArchivoAdjunto[]) => {
+    setFormData(prevData => ({
+      ...prevData,
+      archivosDeclaracion: nuevosArchivos,
+      archivoDeclaracion: nuevosArchivos.map(a => a.nombre).join(', '),
+      pdfDeclaracion: nuevosArchivos[0]?.contenido || '',
+    }));
   };
 
   // Función para guardar los datos
@@ -117,6 +92,7 @@ const NuevoRegistroModal: React.FC<NuevoRegistroModalProps> = ({
       const newRegistro = await response.json();
       console.log('Registro guardado con éxito:', newRegistro);
 
+      setFormData(initialFormState);
       onSave(); // avisamos al padre
       onClose(); // cerramos modal
     } catch (error) {
@@ -182,15 +158,12 @@ const NuevoRegistroModal: React.FC<NuevoRegistroModalProps> = ({
           onChange={handleChange}
         />
 
-        <Typography variant="body1" sx={{ mt: 2 }}>
-          Cargar archivo Declaracion:
-        </Typography>
-        <input type="file" onChange={handleFileChange} />
-        {formData.archivoDeclaracion && (
-          <Typography variant="body2" sx={{ mt: 1, color: 'gray' }}>
-            Archivo seleccionado: {formData.archivoDeclaracion}
-          </Typography>
-        )}
+        <ArchivosAdjuntosField
+          archivos={formData.archivosDeclaracion}
+          onChange={handleArchivosChange}
+          disabled={loading}
+          label="Cargar archivos Declaración"
+        />
         <TextField
           fullWidth
           margin="normal"

@@ -8,7 +8,9 @@ import {
   MenuItem,
   Grid,
 } from '@mui/material';
-import { Declaracion } from '../types/types';
+import { ArchivoAdjunto, Declaracion } from '../types/types';
+import ArchivosAdjuntosField from '../components/ArchivosAdjuntosField';
+import { getArchivosDeclaracion } from '../utils/fileUtils';
 
 interface EditarRegistroModalProps {
   open: boolean;
@@ -26,11 +28,17 @@ const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
   onSave,
 }) => {
   const [formData, setFormData] = useState<Declaracion | null>(registro);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setFormData(registro);
+    if (registro) {
+      setFormData({
+        ...registro,
+        archivosDeclaracion: getArchivosDeclaracion(registro),
+      });
+    } else {
+      setFormData(null);
+    }
   }, [registro]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -39,41 +47,14 @@ const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setSelectedFile(file);
-
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        if (formData) {
-          setFormData({
-            ...formData,
-            archivoDeclaracion: file.name,
-            pdfDeclaracion: reader.result as string, // Guardamos el Base64
-          });
-        }
-      };
-    }
-  };
-
-  const handleFileChange2 = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setSelectedFile(file);
-
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        if (formData) {
-          setFormData({
-            ...formData,
-            archivoFactura: file.name,
-            pdfFactura: reader.result as string, // Guardamos el Base64
-          });
-        }
-      };
+  const handleArchivosChange = (nuevosArchivos: ArchivoAdjunto[]) => {
+    if (formData) {
+      setFormData({
+        ...formData,
+        archivosDeclaracion: nuevosArchivos,
+        archivoDeclaracion: nuevosArchivos.map(a => a.nombre).join(', '),
+        pdfDeclaracion: nuevosArchivos[0]?.contenido || '',
+      });
     }
   };
 
@@ -169,15 +150,12 @@ const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
                 style: { fontFamily: 'monospace', whiteSpace: 'pre-wrap' },
               }}
             />
-            <Typography variant="body1" sx={{ mt: 2 }}>
-              Cargar archivo Declaracion:
-            </Typography>
-            <input type="file" onChange={handleFileChange} />
-            {formData.archivoDeclaracion && (
-              <Typography variant="body2" sx={{ mt: 1, color: 'gray' }}>
-                Archivo actual: {formData.archivoDeclaracion}
-              </Typography>
-            )}
+            <ArchivosAdjuntosField
+              archivos={getArchivosDeclaracion(formData)}
+              onChange={handleArchivosChange}
+              disabled={loading}
+              label="Archivos de Declaración"
+            />
             <TextField
               fullWidth
               margin="normal"

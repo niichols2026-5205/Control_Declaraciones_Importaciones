@@ -1,3 +1,8 @@
+export interface ArchivoAdjunto {
+  nombre: string;
+  contenido: string;
+}
+
 export interface Declaracion {
   _id: string;
   importadoNacional: string;
@@ -5,6 +10,7 @@ export interface Declaracion {
   datosDeclaracion: string;
   pdfDeclaracion?: string;
   archivoDeclaracion?: string;
+  archivosDeclaracion?: ArchivoAdjunto[];
   factura: string;
   nitProveedor: string;
   proveedor: string;
@@ -15,6 +21,7 @@ export interface Declaracion {
   observaciones: string;
   company?: string;
   companyName?: string;
+  companyLink?: string;
   createdBy?: string;
   createdByName?: string;
   updatedBy?: string;

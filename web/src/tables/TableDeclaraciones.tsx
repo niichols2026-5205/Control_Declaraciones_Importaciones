@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -66,6 +66,7 @@ import CompaniaAdminsModal from '../modales/CompaniaAdminsModal';
 
 // Importacion de la interfaz
 import { Declaracion } from '../types/types';
+import { getArchivosDeclaracion, openBase64File } from '../utils/fileUtils';
 
 //  Librerias para exportar a excel
 import * as XLSX from 'xlsx';
@@ -350,27 +351,13 @@ export default function TableDeclaraciones() {
     await fetchDeclaraciones();
   };
 
-  const getFileIcon = (fileData?: string, _fileName?: string) => {
+  const getFileIcon = (fileData?: string, fileName?: string) => {
     if (!fileData) {
       return <Typography variant="caption" color="textSecondary">-</Typography>;
     }
 
     const handleOpenFile = () => {
-      if (fileData.startsWith('data:')) {
-        const byteCharacters = atob(fileData.split(',')[1]);
-        const byteNumbers = new Array(byteCharacters.length)
-          .fill(0)
-          .map((_, i) => byteCharacters.charCodeAt(i));
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], {
-          type: fileData.split(';')[0].split(':')[1],
-        });
-
-        const fileURL = URL.createObjectURL(blob);
-        window.open(fileURL, '_blank');
-      } else {
-        console.error('El archivo no es válido o no está en Base64.');
-      }
+      openBase64File(fileData);
     };
 
     let icon = <InsertDriveFileIcon sx={{ fontSize: 18 }} />;
@@ -396,10 +383,10 @@ export default function TableDeclaraciones() {
     }
 
     return (
-      <Tooltip title="Abrir archivo adjunto">
+      <Tooltip title={fileName ? `Abrir ${fileName}` : 'Abrir archivo adjunto'}>
         <IconButton
           onClick={handleOpenFile}
-          aria-label="Abrir archivo"
+          aria-label={fileName ? `Abrir ${fileName}` : 'Abrir archivo'}
           size="small"
           sx={{
             backgroundColor: bgColor,
@@ -419,6 +406,22 @@ export default function TableDeclaraciones() {
     );
   };
 
+  const renderArchivosIcons = (row: Declaracion) => {
+    const archivos = getArchivosDeclaracion(row);
+    if (archivos.length === 0) {
+      return <Typography variant="caption" color="textSecondary">-</Typography>;
+    }
+    return (
+      <Box display="flex" alignItems="center" justifyContent="center" flexWrap="wrap" gap={0.5}>
+        {archivos.map((archivo, idx) => (
+          <Fragment key={`${row._id}-arch-${idx}`}>
+            {getFileIcon(archivo.contenido, archivo.nombre)}
+          </Fragment>
+        ))}
+      </Box>
+    );
+  };
+
   const exportToExcel = (data: Declaracion[], fileName: string) => {
     if (!data || data.length === 0) {
       showNotification('No hay datos para exportar', 'warning');
@@ -431,7 +434,7 @@ export default function TableDeclaraciones() {
     }, {} as Record<string, string>);
 
     const filteredData = data.map(
-      ({ _id, pdfDeclaracion, pdfFactura, updatedAt, acciones, ...rest }) => {
+      ({ _id, pdfDeclaracion, pdfFactura, archivosDeclaracion, updatedAt, acciones, ...rest }) => {
         const newRow: Record<string, any> = {};
         Object.keys(rest).forEach(key => {
           let val = rest[key as keyof typeof rest];
@@ -1118,12 +1121,12 @@ export default function TableDeclaraciones() {
                           </Box>
                         </Box>
 
-                        {row.pdfDeclaracion && (
+                        {getArchivosDeclaracion(row).length > 0 && (
                           <Box display="flex" justifyContent="space-between" alignItems="center" mt={0.5}>
                             <Typography variant="caption" color="textSecondary">
-                              Documento Adjunto:
+                              Documento(s) Adjunto(s):
                             </Typography>
-                            {getFileIcon(row.pdfDeclaracion, row.archivoDeclaracion)}
+                            {renderArchivosIcons(row)}
                           </Box>
                         )}
                       </Box>
@@ -1675,7 +1678,7 @@ export default function TableDeclaraciones() {
                           if (column.id === 'pdfDeclaracion') {
                             return (
                               <TableCell key={column.id} align="center">
-                                {getFileIcon(row.pdfDeclaracion, row.archivoDeclaracion)}
+                                {renderArchivosIcons(row)}
                               </TableCell>
                             );
                           }

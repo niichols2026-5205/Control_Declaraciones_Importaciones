@@ -1,5 +1,10 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
+export interface IArchivoAdjunto {
+  nombre: string;
+  contenido: string;
+}
+
 export interface IDeclaraciones extends Document {
   createdAt?: Date;
   importadoNacional?: string; //I | N
@@ -7,6 +12,7 @@ export interface IDeclaraciones extends Document {
   datosDeclaracion?: string;
   pdfDeclaracion?: string;
   archivoDeclaracion?: string;
+  archivosDeclaracion?: IArchivoAdjunto[];
   factura?: string; //text
   nitProveedor?: string;
   proveedor?: string;
@@ -34,6 +40,16 @@ const DeclaracionesSchema = new Schema<IDeclaraciones>(
     datosDeclaracion: { type: String, required: true },
     pdfDeclaracion: { type: String, required: false },
     archivoDeclaracion: { type: String, required: false },
+    archivosDeclaracion: {
+      type: [
+        {
+          nombre: { type: String, required: true },
+          contenido: { type: String, required: true },
+        },
+      ],
+      required: false,
+      default: [],
+    },
     factura: { type: String, required: true },
     nitProveedor: { type: String, required: true },
     proveedor: { type: String, required: true },

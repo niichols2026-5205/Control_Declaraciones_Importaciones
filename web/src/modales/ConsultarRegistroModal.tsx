@@ -19,7 +19,10 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
+import BusinessIcon from '@mui/icons-material/Business';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import DescargarQRModal from './DescargarQRModal';
+import { getArchivosDeclaracion } from '../utils/fileUtils';
 
 const formatDate = (isoDate?: string) => {
   if (!isoDate) return '-';
@@ -170,34 +173,98 @@ const DetalleRegistroPage: React.FC = () => {
           }}>
           <Box
             sx={{
-              width: 80,
-              height: 80,
+              width: 88,
+              height: 88,
               borderRadius: '50%',
               backgroundColor: '#fef2f2',
               color: '#dc2626',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              margin: '0 auto 1.5rem auto',
+              margin: '0 auto 1.25rem auto',
               border: '2px solid #fecaca',
+              position: 'relative',
             }}>
-            <LockIcon sx={{ fontSize: 44 }} />
+            <QrCode2Icon sx={{ fontSize: 44, opacity: 0.35 }} />
+            <LockIcon
+              sx={{
+                fontSize: 26,
+                position: 'absolute',
+                bottom: 6,
+                right: 6,
+                backgroundColor: '#ffffff',
+                borderRadius: '50%',
+                p: 0.3,
+                color: '#dc2626',
+                border: '1px solid #fecaca',
+              }}
+            />
           </Box>
           <Typography
             variant="h5"
             fontWeight="800"
             color="#1e293b"
-            sx={{ letterSpacing: '-0.02em', mb: 1.5 }}>
-            🔒 CÓDIGO QR FINALIZADO
+            sx={{ letterSpacing: '-0.02em', mb: 1 }}>
+            🔒 CÓDIGO QR NO ACTIVO
           </Typography>
           <Typography
             variant="body1"
             color="#64748b"
-            sx={{ fontSize: '1rem', lineHeight: 1.6, maxWidth: 380, margin: '0 auto 1.5rem auto' }}>
-            La consulta pública de esta mercancía ya no se encuentra disponible
+            sx={{ fontSize: '0.98rem', lineHeight: 1.6, maxWidth: 400, margin: '0 auto 1.5rem auto' }}>
+            Este código QR no se encuentra activo. La consulta pública de esta mercancía ya no se encuentra disponible.
           </Typography>
 
-          <Divider sx={{ my: 2.5 }} />
+          {/* Datos de la Empresa */}
+          {(registro.companyName || registro.companyLink) && (
+            <Box
+              sx={{
+                textAlign: 'left',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '16px',
+                p: 2,
+                mb: 2,
+              }}>
+              <Box display="flex" alignItems="center" gap={1} mb={1}>
+                <BusinessIcon sx={{ fontSize: 20, color: '#0284c7' }} />
+                <Typography variant="subtitle2" fontWeight={700} color="#0f172a">
+                  Datos de la Empresa
+                </Typography>
+              </Box>
+
+              {registro.companyName && (
+                <Typography variant="body2" color="#334155" sx={{ mb: registro.companyLink ? 1.25 : 0 }}>
+                  <strong>Empresa:</strong> {registro.companyName}
+                </Typography>
+              )}
+
+              {registro.companyLink && (
+                <Box>
+                  <Button
+                    component="a"
+                    href={registro.companyLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="contained"
+                    size="small"
+                    fullWidth
+                    endIcon={<OpenInNewIcon sx={{ fontSize: 16 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      borderRadius: '10px',
+                      py: 0.9,
+                      background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                      boxShadow: '0 4px 10px rgba(2, 132, 199, 0.25)',
+                    }}>
+                    Visitar sitio de la empresa
+                  </Button>
+                </Box>
+              )}
+            </Box>
+          )}
+
+          <Divider sx={{ my: 2 }} />
 
           <Box display="flex" flexDirection="column" gap={0.5} alignItems="center">
             <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
@@ -435,23 +502,40 @@ const DetalleRegistroPage: React.FC = () => {
 
             <Grid size={{ xs: 12 }}>
               <Typography variant="caption" color="textSecondary" display="block">
-                Archivo Declaración
+                Archivo(s) Declaración
               </Typography>
-              <Box display="flex" alignItems="center" gap={1} mt={0.25}>
-                <Typography variant="body2">
-                  {registro.archivoDeclaracion || 'Sin archivo adjunto'}
-                </Typography>
-                {registro.pdfDeclaracion && (
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<PictureAsPdfIcon />}
-                    onClick={() => handleOpenFile(registro.pdfDeclaracion)}
-                    sx={{ py: 0.25, fontSize: '0.75rem', textTransform: 'none' }}>
-                    Ver Documento
-                  </Button>
-                )}
-              </Box>
+              {(() => {
+                const archivos = getArchivosDeclaracion(registro);
+                if (archivos.length === 0) {
+                  return (
+                    <Typography variant="body2" mt={0.25}>
+                      Sin archivo adjunto
+                    </Typography>
+                  );
+                }
+                return (
+                  <Box display="flex" flexDirection="column" gap={0.75} mt={0.5}>
+                    {archivos.map((archivo, idx) => (
+                      <Box
+                        key={`${archivo.nombre}-${idx}`}
+                        display="flex"
+                        alignItems="center"
+                        gap={1}
+                        flexWrap="wrap">
+                        <Typography variant="body2">{archivo.nombre}</Typography>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<PictureAsPdfIcon />}
+                          onClick={() => handleOpenFile(archivo.contenido)}
+                          sx={{ py: 0.25, fontSize: '0.75rem', textTransform: 'none' }}>
+                          Ver Documento
+                        </Button>
+                      </Box>
+                    ))}
+                  </Box>
+                );
+              })()}
             </Grid>
 
             <Grid size={{ xs: 12 }}>
